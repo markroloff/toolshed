@@ -7,7 +7,7 @@
 | -gt, -lt, -ne | >, <, != | |
 | -like "dr*", -match | s.startswith("dr"), "dr" in s, re.search() | |
 |  "Hello $name"| f"Hello {name}" | Plain quotes don't interpolate; you need the f. |
-| $tools | Where-Object { $_.Status -eq "In" } | [t for t in tools if t["status"] == "in"] | A comprehension builds a new list. |
+| $tools \| Where-Object { $_.Status -eq "In" } | [t for t in tools if t["status"] == "in"] | A comprehension builds a new list. |
 | ForEach-Object | for t in tools: | Indentation is the block. No braces. |
 | function Get-Tool { param($Id) ... } | def get_tool(tool_id): ... | |
 | Every uncaptured value is output | Only return sends a value back | A function without return gives back None. A common surprise for PowerShell people. |
