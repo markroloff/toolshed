@@ -4,17 +4,17 @@
 # names as case-insensitive. Tag values, however, are case sensitive. A mis-match in the environment
 # tag value casing will be flagged. The original PS script does not account for this.
 
-# run with uv run --with tabulate tag-compliance.py
+# run with uv run --with tabulate warmups/tag-compliance.py
 from tabulate import tabulate
 
-requiredTags = ["Owner", "CostCenter", "Environment"]
-allowedEnvironments = ["dev", "test", "prod"]
+required_tags = ["Owner", "CostCenter", "Environment"]
+allowed_environments = {"dev", "test", "prod"}
 
 resources = [
     {
         "Name": "vm-web-01",
         "ResourceGroup": "rg-web",
-        "Tags": {"Owner": "alice", "CostCenter": "1001", "Environment": "prod"},
+        "Tags": {"Owner": "alice", "CostCenter": "1001", "environment": "prod"},
     },
     {
         "Name": "st-logs-01",
@@ -31,18 +31,17 @@ resources = [
 
 report = []
 for r in resources:
-    missing = [
-        tag for tag in requiredTags if tag.casefold() not in [t.casefold() for t in r["Tags"]]
-    ]
-    environment = r["Tags"].get("Environment")
-    badEnvironment = environment not in allowedEnvironments if environment else False
+    tags = {k.casefold(): v for k, v in r["Tags"].items()}
+    missing = [tag for tag in required_tags if tag.casefold() not in tags]
+    environment = tags.get("environment")
+    bad_environment = environment not in allowed_environments if environment else False
     report.append(
         {
             "Name": r["Name"],
             "ResourceGroup": r["ResourceGroup"],
             "Missing": ", ".join(missing),
-            "BadEnvironment": badEnvironment,
-            "Compliant": not missing and not badEnvironment,
+            "BadEnvironment": bad_environment,
+            "Compliant": not missing and not bad_environment,
         }
     )
 
@@ -51,12 +50,11 @@ filtered_nc_report = [{k: v for k, v in r.items() if k != "Compliant"} for r in 
 
 print(tabulate(filtered_nc_report, headers="keys", tablefmt="grid"))
 
-grouped_report = {
-    g["ResourceGroup"]: [r for r in report if r["ResourceGroup"] == g["ResourceGroup"]]
-    for g in report
-}
+groups = {}
+for r in report:
+    groups.setdefault(r["ResourceGroup"], []).append(r)
 
-for g in grouped_report:
-    ok = len([r for r in grouped_report[g] if r["Compliant"]])
-    total = len(grouped_report[g])
+for g in groups:
+    ok = len([r for r in groups[g] if r["Compliant"]])
+    total = len(groups[g])
     print(f"{g}: {ok} of {total} compliant")
